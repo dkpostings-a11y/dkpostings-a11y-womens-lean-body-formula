@@ -1,0 +1,5 @@
+{
+  "name": "NutriCraft",
+  "description": "An AI-powered web app that generates personalized healthy recipes based on your food preferences, allergies, body details, deficiencies, and preferred cuisine. Craft your dream body, one bite at a time!",
+  "requestFramePermissions": []
+}
