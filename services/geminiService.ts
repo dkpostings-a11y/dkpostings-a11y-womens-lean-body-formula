@@ -95,23 +95,6 @@ export const generateRecipe = async (formData: FormData, useProMode: boolean): P
     }
 };
 
-
-export const startChat = (recipeContext?: string): Chat => {
-  const ai = getAIClient();
-  let systemInstruction = 'You are a helpful and friendly nutrition assistant called NutriBot. You are answering questions related to a recipe the user has just generated. Be concise and encouraging.';
-  
-  if (recipeContext) {
-      systemInstruction += `\n\nCONTEXT - The user is currently viewing the following recipe:\n${recipeContext}\n\nUse this information to answer specific questions about ingredients, steps, or nutrition.`;
-  }
-  
-  return ai.chats.create({
-    model: 'gemini-2.5-flash',
-    config: {
-      systemInstruction: systemInstruction,
-    },
-  });
-};
-
 export const generateRecipeFromImage = async (base64Image: string, mimeType: string): Promise<RecipeData> => {
     const ai = getAIClient();
     const prompt = "Analyze the ingredients in this image and generate a healthy recipe using them. Assume the user has basic pantry staples like salt, pepper, and oil. Provide the recipe in the specified JSON format.";
@@ -190,4 +173,17 @@ export const generateDishVideo = async (
 
     const blob = await response.blob();
     return URL.createObjectURL(blob);
+};
+
+export const startChat = (context?: string): Chat => {
+    const ai = getAIClient();
+    const systemInstruction = "You are NutriBot, a helpful nutrition assistant. You can help users with their recipes, cooking questions, and general nutrition advice." + 
+        (context ? `\n\nThe user is currently viewing the following recipe:\n${context}\n\nAnswer questions related to this recipe if asked.` : "");
+        
+    return ai.chats.create({
+        model: 'gemini-2.5-flash',
+        config: {
+            systemInstruction: systemInstruction,
+        }
+    });
 };

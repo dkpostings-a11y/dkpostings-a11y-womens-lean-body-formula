@@ -2,14 +2,13 @@ import React, { useState, useCallback } from 'react';
 import { Header } from './components/Header';
 import { RecipeForm } from './components/RecipeForm';
 import { RecipeDisplay } from './components/RecipeDisplay';
-import { Chatbot } from './components/Chatbot';
 import { PantryRecipeGenerator } from './components/PantryRecipeGenerator';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { generateRecipe } from './services/geminiService';
 import type { RecipeData, FormData } from './types';
-import { RecipeBookIcon, SparklesIcon, MessageSquareIcon } from './components/Icons';
+import { RecipeBookIcon, SparklesIcon } from './components/Icons';
 
-type Tab = 'generator' | 'pantry' | 'chatbot';
+type Tab = 'generator' | 'pantry';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('generator');
@@ -55,8 +54,6 @@ const App: React.FC = () => {
         );
       case 'pantry':
         return <PantryRecipeGenerator onRecipeGenerated={handleRecipeUpdate} />;
-      case 'chatbot':
-        return <Chatbot recipeData={recipeData} />;
       default:
         return null;
     }
@@ -79,7 +76,6 @@ const App: React.FC = () => {
         <div className="mb-8 p-2 bg-white/80 backdrop-blur-sm sticky top-4 z-10 rounded-full border border-gray-200 shadow-sm flex flex-wrap justify-center gap-2 md:gap-4">
             <TabButton tab="generator" label="Generator" icon={<RecipeBookIcon />} />
             <TabButton tab="pantry" label="Pantry Helper" icon={<SparklesIcon />} />
-            <TabButton tab="chatbot" label="AI Chat" icon={<MessageSquareIcon />} />
         </div>
         {renderContent()}
       </main>
