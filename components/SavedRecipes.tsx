@@ -1,10 +1,13 @@
-
 import React, { useState, useEffect } from 'react';
 import type { RecipeData } from '../types';
 import { RecipeDisplay } from './RecipeDisplay';
 import { TrashIcon, ChevronLeftIcon } from './Icons';
 
-export const SavedRecipes: React.FC = () => {
+interface SavedRecipesProps {
+    onRecipeSelected: (data: RecipeData) => void;
+}
+
+export const SavedRecipes: React.FC<SavedRecipesProps> = ({ onRecipeSelected }) => {
     const [savedRecipes, setSavedRecipes] = useState<RecipeData[]>([]);
     const [selectedRecipe, setSelectedRecipe] = useState<RecipeData | null>(null);
 
@@ -12,6 +15,11 @@ export const SavedRecipes: React.FC = () => {
         const recipesFromStorage = JSON.parse(localStorage.getItem('savedRecipes') || '[]') as RecipeData[];
         setSavedRecipes(recipesFromStorage);
     }, []);
+
+    const handleSelectRecipe = (recipe: RecipeData) => {
+        setSelectedRecipe(recipe);
+        onRecipeSelected(recipe); // Notify parent for Chatbot context
+    };
 
     const handleDeleteRecipe = (recipeNameToDelete: string, e: React.MouseEvent) => {
         e.stopPropagation(); // Prevent card click event when deleting
@@ -52,7 +60,7 @@ export const SavedRecipes: React.FC = () => {
                         <div 
                             key={index} 
                             className="bg-white rounded-lg shadow-md border border-gray-200 p-4 flex flex-col justify-between cursor-pointer hover:shadow-xl hover:border-[#f05b56] transition-all"
-                            onClick={() => setSelectedRecipe(recipe)}
+                            onClick={() => handleSelectRecipe(recipe)}
                         >
                             <div>
                                 <h3 className="text-xl font-bold text-[#3b3b3b] mb-2">{recipe.recipeName}</h3>

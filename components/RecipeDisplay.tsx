@@ -1,15 +1,12 @@
-
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import type { RecipeData } from '../types';
-import { ShoppingCartIcon, UtensilsIcon, ChartPieIcon, YoutubeIcon, BookmarkIcon } from './Icons';
+import { ShoppingCartIcon, UtensilsIcon, ChartPieIcon, YoutubeIcon } from './Icons';
 
 interface RecipeDisplayProps {
   data: RecipeData;
 }
 
 // FIX: Changed Card component definition to use a separate interface for props and typed as React.FC.
-// While the previous inline type was valid, this more explicit definition helps TypeScript's type
-// inference, resolving the "children is missing" error.
 interface CardProps {
   title: string;
   icon: React.ReactNode;
@@ -27,27 +24,7 @@ const Card: React.FC<CardProps> = ({ title, icon, children }) => (
 );
 
 export const RecipeDisplay: React.FC<RecipeDisplayProps> = ({ data }) => {
-    const [isSaved, setIsSaved] = useState(false);
     const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(data.youtubeQuery)}`;
-
-    useEffect(() => {
-        // Check if the recipe is already in localStorage when the component mounts or data changes
-        const savedRecipes = JSON.parse(localStorage.getItem('savedRecipes') || '[]') as RecipeData[];
-        const isAlreadySaved = savedRecipes.some(r => r.recipeName === data.recipeName);
-        setIsSaved(isAlreadySaved);
-    }, [data.recipeName]);
-
-    const handleSaveRecipe = () => {
-        const savedRecipes = JSON.parse(localStorage.getItem('savedRecipes') || '[]') as RecipeData[];
-        const isAlreadySaved = savedRecipes.some(r => r.recipeName === data.recipeName);
-
-        if (!isAlreadySaved) {
-            const updatedRecipes = [...savedRecipes, data];
-            localStorage.setItem('savedRecipes', JSON.stringify(updatedRecipes));
-            setIsSaved(true);
-        }
-    };
-
 
   return (
     <div className="mt-10 animate-fade-in space-y-8">
@@ -56,7 +33,7 @@ export const RecipeDisplay: React.FC<RecipeDisplayProps> = ({ data }) => {
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">{data.description}</p>
         </div>
         
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+        <div className="flex justify-center items-center gap-4">
                 <a 
                 href={youtubeSearchUrl} 
                 target="_blank" 
@@ -66,14 +43,6 @@ export const RecipeDisplay: React.FC<RecipeDisplayProps> = ({ data }) => {
                 <YoutubeIcon />
                 <span>Watch Tutorial on YouTube</span>
             </a>
-            <button
-                onClick={handleSaveRecipe}
-                disabled={isSaved}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white text-[#f05b56] border-2 border-[#f05b56] font-bold py-3 px-6 rounded-full hover:bg-[#f4dedd] transition-colors shadow-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-gray-100"
-            >
-                <BookmarkIcon className={isSaved ? 'fill-[#f05b56]' : ''} />
-                <span>{isSaved ? 'Recipe Saved!' : 'Save Recipe'}</span>
-            </button>
         </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

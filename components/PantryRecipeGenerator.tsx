@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback } from 'react';
 import { generateRecipeFromImage } from '../services/geminiService';
 import type { RecipeData } from '../types';
@@ -21,7 +20,11 @@ const blobToBase64 = (blob: Blob): Promise<string> => {
     });
 };
 
-export const PantryRecipeGenerator: React.FC = () => {
+interface PantryRecipeGeneratorProps {
+    onRecipeGenerated: (data: RecipeData) => void;
+}
+
+export const PantryRecipeGenerator: React.FC<PantryRecipeGeneratorProps> = ({ onRecipeGenerated }) => {
     const [image, setImage] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [recipeData, setRecipeData] = useState<RecipeData | null>(null);
@@ -52,13 +55,14 @@ export const PantryRecipeGenerator: React.FC = () => {
             const base64Image = await blobToBase64(image);
             const data = await generateRecipeFromImage(base64Image, image.type);
             setRecipeData(data);
+            onRecipeGenerated(data); // Notify parent to update context for Chatbot
         } catch (e) {
             console.error(e);
             setError("Failed to generate recipe from the image. The AI might not have recognized any ingredients.");
         } finally {
             setIsLoading(false);
         }
-    }, [image]);
+    }, [image, onRecipeGenerated]);
 
     return (
         <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-100">

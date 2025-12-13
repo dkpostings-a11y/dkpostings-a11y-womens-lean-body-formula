@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback } from 'react';
 import { Header } from './components/Header';
 import { RecipeForm } from './components/RecipeForm';
@@ -8,10 +7,9 @@ import { PantryRecipeGenerator } from './components/PantryRecipeGenerator';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { generateRecipe } from './services/geminiService';
 import type { RecipeData, FormData } from './types';
-import { RecipeBookIcon, SparklesIcon, MessageSquareIcon, BookOpenCheckIcon } from './components/Icons';
-import { SavedRecipes } from './components/SavedRecipes';
+import { RecipeBookIcon, SparklesIcon, MessageSquareIcon } from './components/Icons';
 
-type Tab = 'generator' | 'pantry' | 'chatbot' | 'saved';
+type Tab = 'generator' | 'pantry' | 'chatbot';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('generator');
@@ -39,6 +37,11 @@ const App: React.FC = () => {
     setError(null);
   }, []);
   
+  // Callback for when a recipe is generated from pantry
+  const handleRecipeUpdate = useCallback((data: RecipeData) => {
+      setRecipeData(data);
+  }, []);
+
   const renderContent = () => {
     switch (activeTab) {
       case 'generator':
@@ -51,11 +54,9 @@ const App: React.FC = () => {
           </>
         );
       case 'pantry':
-        return <PantryRecipeGenerator />;
-      case 'saved':
-        return <SavedRecipes />;
+        return <PantryRecipeGenerator onRecipeGenerated={handleRecipeUpdate} />;
       case 'chatbot':
-        return <Chatbot />;
+        return <Chatbot recipeData={recipeData} />;
       default:
         return null;
     }
@@ -76,9 +77,8 @@ const App: React.FC = () => {
       <Header />
       <main className="container mx-auto px-4 py-8 max-w-5xl">
         <div className="mb-8 p-2 bg-white/80 backdrop-blur-sm sticky top-4 z-10 rounded-full border border-gray-200 shadow-sm flex flex-wrap justify-center gap-2 md:gap-4">
-            <TabButton tab="generator" label="Recipe Generator" icon={<RecipeBookIcon />} />
+            <TabButton tab="generator" label="Generator" icon={<RecipeBookIcon />} />
             <TabButton tab="pantry" label="Pantry Helper" icon={<SparklesIcon />} />
-            <TabButton tab="saved" label="Saved Recipes" icon={<BookOpenCheckIcon />} />
             <TabButton tab="chatbot" label="AI Chat" icon={<MessageSquareIcon />} />
         </div>
         {renderContent()}

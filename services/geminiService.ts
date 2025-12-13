@@ -55,7 +55,7 @@ const recipeSchema = {
 
 export const generateRecipe = async (formData: FormData, useProMode: boolean): Promise<RecipeData> => {
     const ai = getAIClient();
-    const model = useProMode ? 'gemini-2.5-pro' : 'gemini-2.5-flash';
+    const model = useProMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
     const config = useProMode ? { thinkingConfig: { thinkingBudget: 32768 } } : {};
 
     const prompt = `
@@ -96,12 +96,18 @@ export const generateRecipe = async (formData: FormData, useProMode: boolean): P
 };
 
 
-export const startChat = (): Chat => {
+export const startChat = (recipeContext?: string): Chat => {
   const ai = getAIClient();
+  let systemInstruction = 'You are a helpful and friendly nutrition assistant called NutriBot. You are answering questions related to a recipe the user has just generated. Be concise and encouraging.';
+  
+  if (recipeContext) {
+      systemInstruction += `\n\nCONTEXT - The user is currently viewing the following recipe:\n${recipeContext}\n\nUse this information to answer specific questions about ingredients, steps, or nutrition.`;
+  }
+  
   return ai.chats.create({
     model: 'gemini-2.5-flash',
     config: {
-      systemInstruction: 'You are a helpful and friendly nutrition assistant called NutriBot. You are answering questions related to a recipe the user has just generated. Be concise and encouraging.',
+      systemInstruction: systemInstruction,
     },
   });
 };
@@ -118,7 +124,7 @@ export const generateRecipeFromImage = async (base64Image: string, mimeType: str
     };
 
     const response = await ai.models.generateContent({
-        model: 'gemini-2.5-pro',
+        model: 'gemini-3-pro-preview',
         contents: { parts: [imagePart, { text: prompt }] },
         config: {
             responseMimeType: "application/json",
@@ -135,65 +141,53 @@ export const generateRecipeFromImage = async (base64Image: string, mimeType: str
     }
 };
 
-// FIX: Added and exported the 'generateDishVideo' function to support video generation.
-// This function was missing, causing an import error in VideoGenerator.tsx.
-// It uses the Veo model to generate a video from a text prompt, polls for completion,
-// and returns a blob URL for the video.
 export const generateDishVideo = async (
-  prompt: string,
-  aspectRatio: '16:9' | '9:16',
-  setProgressMessage: (message: string) => void
+    prompt: string,
+    aspectRatio: '16:9' | '9:16',
+    onProgress: (msg: string) => void
 ): Promise<string> => {
-  // Per guidelines, create a new client for each call to ensure latest API key
-  const ai = getAIClient(); 
+    const ai = getAIClient();
+    onProgress("Initializing video generation...");
+
+    let operation = await ai.models.generateVideos({
+        model: 'veo-3.1-fast-generate-preview',
+        prompt: prompt,
+        config: {
+            numberOfVideos: 1,
+            resolution: '1080p',
+            aspectRatio: aspectRatio,
+        }
+    });
+
+    onProgress("Video generation in progress. This may take a minute...");
+
+    while (!operation.done) {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        operation = await ai.operations.getVideosOperation({ operation: operation });
+    }
+
+    if (operation.error) {
+        throw new Error(`Video generation failed: ${operation.error.message}`);
+    }
+
+    const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
+    if (!downloadLink) {
+        throw new Error("No video URI returned.");
+    }
+
+    onProgress("Downloading video...");
     
-  setProgressMessage('Starting video generation...');
-  let operation = await ai.models.generateVideos({
-    model: 'veo-3.1-fast-generate-preview',
-    prompt: prompt,
-    config: {
-      numberOfVideos: 1,
-      resolution: '720p', // Default to 720p as it's faster
-      aspectRatio: aspectRatio,
+    // API Key is required to fetch the video content
+    if (!process.env.API_KEY) {
+        throw new Error("API Key missing during video download");
     }
-  });
 
-  let pollCount = 0;
-  const maxPolls = 30; // ~5 minutes timeout (30 * 10s)
-
-  setProgressMessage('Video generation in progress... this can take a few minutes.');
-
-  while (!operation.done && pollCount < maxPolls) {
-    await new Promise(resolve => setTimeout(resolve, 10000));
-    operation = await ai.operations.getVideosOperation({ operation: operation });
-    pollCount++;
-    if (pollCount === 6) { // After 1 minute
-        setProgressMessage('Still working... Video generation can sometimes take up to 5 minutes.');
-    } else if (pollCount === 18) { // After 3 minutes
-        setProgressMessage('Almost there! The AI is putting the finishing touches on your video.');
+    const response = await fetch(`${downloadLink}&key=${process.env.API_KEY}`);
+    
+    if (!response.ok) {
+        throw new Error(`Failed to download video: ${response.statusText}`);
     }
-  }
 
-  if (!operation.done) {
-      throw new Error("Video generation timed out. Please try again with a simpler prompt.");
-  }
-
-  const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
-  if (!downloadLink) {
-    throw new Error("Failed to get video download link from the API.");
-  }
-
-  setProgressMessage('Downloading video...');
-  // The response.body contains the MP4 bytes. You must append an API key when fetching from the download link.
-  const response = await fetch(`${downloadLink}&key=${process.env.API_KEY}`);
-  if (!response.ok) {
-    const errorText = await response.text();
-    if (errorText.includes("Requested entity was not found.")) {
-         throw new Error("API key invalid or expired. Please select your key again.");
-    }
-    throw new Error(`Failed to download video file. Status: ${response.status}`);
-  }
-  
-  const videoBlob = await response.blob();
-  return URL.createObjectURL(videoBlob);
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
 };

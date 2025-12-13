@@ -1,23 +1,35 @@
-
 import React, { useState, useRef, useEffect } from 'react';
-import type { ChatMessage } from '../types';
+import type { ChatMessage, RecipeData } from '../types';
 import { startChat } from '../services/geminiService';
 import type { Chat } from '@google/genai';
 import { SendIcon, BotIcon, UserIcon } from './Icons';
 import { LoadingSpinner } from './LoadingSpinner';
 
-export const Chatbot: React.FC = () => {
+interface ChatbotProps {
+    recipeData: RecipeData | null;
+}
+
+export const Chatbot: React.FC<ChatbotProps> = ({ recipeData }) => {
     const [chat, setChat] = useState<Chat | null>(null);
-    const [history, setHistory] = useState<ChatMessage[]>([
-        { role: 'model', text: "Hi there! I'm NutriBot. Ask me anything about your recipe or general nutrition." }
-    ]);
+    const [history, setHistory] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState<string>('');
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setChat(startChat());
-    }, []);
+        // Prepare context string if recipeData is available
+        const context = recipeData ? JSON.stringify(recipeData, null, 2) : undefined;
+        
+        // Initialize chat with context
+        setChat(startChat(context));
+
+        // Reset history when recipe changes
+        const initialMessage = recipeData 
+            ? `Hi! I see you're looking at the "${recipeData.recipeName}". What would you like to know about it?`
+            : "Hi there! I'm NutriBot. Ask me anything about your recipe or general nutrition.";
+            
+        setHistory([{ role: 'model', text: initialMessage }]);
+    }, [recipeData]);
 
     useEffect(() => {
         if (chatContainerRef.current) {
@@ -55,8 +67,13 @@ export const Chatbot: React.FC = () => {
     };
     
     return (
-        <div className="bg-white p-4 md:p-6 rounded-2xl shadow-lg border border-gray-100 max-w-3xl mx-auto">
+        <div className="bg-white p-4 md:p-6 rounded-2xl shadow-lg border border-gray-100 max-w-3xl mx-auto animate-fade-in">
             <h2 className="text-2xl font-bold mb-4 text-center">Chat with NutriBot</h2>
+            {recipeData && (
+                <div className="bg-[#f4dedd] px-4 py-2 rounded-lg mb-4 text-sm text-[#f05b56] text-center font-semibold border border-[#f05b56]/20">
+                    Active Context: {recipeData.recipeName}
+                </div>
+            )}
             <div ref={chatContainerRef} className="h-96 overflow-y-auto p-4 space-y-4 bg-gray-50 rounded-lg border">
                 {history.map((msg, index) => (
                     <div key={index} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -82,7 +99,7 @@ export const Chatbot: React.FC = () => {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                    placeholder="Ask a follow-up question..."
+                    placeholder={recipeData ? "Ask about steps, ingredients, or nutrition..." : "Ask a nutrition question..."}
                     className="flex-grow p-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-[#f05b56] focus:border-[#f05b56] transition"
                     disabled={isLoading}
                 />
